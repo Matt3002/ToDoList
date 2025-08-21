@@ -1,0 +1,21 @@
+### Richiesta per ottenere tutte le attività
+GET http://localhost:5000/api/tasks
+
+### Richiesta per creare una nuova attività
+POST http://localhost:5000/api/tasks
+Content-Type: application/json
+
+{
+  "title": "Imparare a programmare il backend"
+}
+
+### Richiesta per aggiornare un'attività (es. completarla)
+PUT http://localhost:5000/api/tasks/68a79e7e7916751ff2336819
+Content-Type: application/json
+
+{
+  "completed": true
+}
+
+### Richiesta per eliminare un'attività
+DELETE http://localhost:5000/api/tasks/68a79e7e7916751ff2336819

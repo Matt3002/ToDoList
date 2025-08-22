@@ -4,6 +4,7 @@ require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose'); // Importa Mongoose
 const tasksRouter = require('./routes/tasks')
+const cors = require('cors');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -20,6 +21,7 @@ app.get('/', (req, res) => {
 
 // Middleware per analizzare il corpo delle richieste in formato JSON
 app.use(express.json());
+app.use(cors());
 
 // Collega il router delle attività all'applicazione, con un prefisso URL '/api/tasks'
 app.use('/api/tasks', tasksRouter);

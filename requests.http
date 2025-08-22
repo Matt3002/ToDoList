@@ -19,3 +19,21 @@ Content-Type: application/json
 
 ### Richiesta per eliminare un'attività
 DELETE http://localhost:5000/api/tasks/68a79e7e7916751ff2336819
+
+### Registra un nuovo utente
+POST http://localhost:5000/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "testuser@example.com",
+  "password": "password123"
+}
+
+### Login di un utente
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "testuser@example.com",
+  "password": "password123"
+}

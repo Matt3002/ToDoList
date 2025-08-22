@@ -14,6 +14,11 @@ const TaskSchema = new mongoose.Schema({
     type: Boolean,
     default: false, // Per default, un'attività non è completata
   },
+  user: {
+    type: mongoose.Schema.Types.ObjectId, // Salva l'ID dell'utente.
+    ref: 'User', // Fa riferimento al modello 'User'.
+    required: true,
+  },
 }, {
   timestamps: true // Aggiunge automaticamente i campi createdAt e updatedAt
 });

@@ -1,63 +1,82 @@
-// Importa Express e il modello Task che abbiamo appena creato
 const express = require('express');
 const router = express.Router();
-const Task = require('../models/Task'); // Usa '..' per tornare indietro di una cartella
+const Task = require('../models/Task');
+const auth = require('../middleware/authMiddleware'); // Importa il middleware per l'autenticazione.
 
-// #1: Rotta per CREARE una nuova attività (POST)
-// URL: /api/tasks
-router.post('/', async (req, res) => {
+// --- ROTTE PROTETTE ---
+// Tutte queste rotte ora richiedono un token JWT valido per essere eseguite.
+
+// #1: LEGGERE tutte le attività dell'utente loggato (GET)
+router.get('/', auth, async (req, res) => {
   try {
-    const newTask = new Task(req.body); // Crea una nuova istanza Task con i dati dal frontend
-    await newTask.save(); // Salva la nuova attività nel database
-    res.status(201).json(newTask); // Invia una risposta di successo con l'attività creata
-  } catch (error) {
-    res.status(400).json({ message: 'Errore nella creazione dell\'attività', error: error.message });
+    // Cerca le attività che appartengono all'ID dell'utente autenticato (req.user.id).
+    const tasks = await Task.find({ user: req.user.id }).sort({ createdAt: -1 });
+    res.json(tasks);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Errore del server');
   }
 });
 
-// #2: Rotta per LEGGERE tutte le attività (GET)
-// URL: /api/tasks
-router.get('/', async (req, res) => {
+// #2: CREARE una nuova attività per l'utente loggato (POST)
+router.post('/', auth, async (req, res) => {
+  const { title } = req.body;
   try {
-    const tasks = await Task.find({}); // Trova tutte le attività nel database
-    res.status(200).json(tasks); // Invia la lista di attività al frontend
-  } catch (error) {
-    res.status(500).json({ message: 'Errore nel recupero delle attività' });
-  }
-});
-
-// #3: Rotta per AGGIORNARE un'attività (PUT)
-// URL: /api/tasks/:id
-router.put('/:id', async (req, res) => {
-  try {
-    const { id } = req.params; // Ottieni l'ID dell'attività dall'URL
-    const updatedTask = await Task.findByIdAndUpdate(id, req.body, {
-      new: true, // Restituisci il documento aggiornato
-      runValidators: true // Esegui i validatori dello schema
+    // Crea una nuova attività associandola all'ID dell'utente autenticato.
+    const newTask = new Task({
+      title,
+      user: req.user.id,
     });
-    if (!updatedTask) {
-      return res.status(404).json({ message: 'Attività non trovata.' });
-    }
-    res.status(200).json(updatedTask);
-  } catch (error) {
-    res.status(400).json({ message: 'Errore nell\'aggiornamento dell\'attività' });
+    const task = await newTask.save();
+    res.json(task);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Errore del server');
   }
 });
 
-// #4: Rotta per ELIMINARE un'attività (DELETE)
-// URL: /api/tasks/:id
-router.delete('/:id', async (req, res) => {
+// #3: AGGIORNARE un'attività dell'utente loggato (PUT)
+router.put('/:id', auth, async (req, res) => {
   try {
-    const { id } = req.params; // Ottieni l'ID dall'URL
-    const deletedTask = await Task.findByIdAndDelete(id);
-    if (!deletedTask) {
-      return res.status(404).json({ message: 'Attività non trovata.' });
+    // Trova l'attività in base all'ID fornito nell'URL.
+    let task = await Task.findById(req.params.id);
+    if (!task) return res.status(404).json({ msg: 'Attività non trovata' });
+
+    // *** Controllo di sicurezza: verifica che l'utente sia il proprietario dell'attività. ***
+    // L'ID dell'utente salvato nel task è un oggetto, quindi lo convertiamo in stringa per il confronto.
+    if (task.user.toString() !== req.user.id) {
+      return res.status(401).json({ msg: 'Non autorizzato' });
     }
-    res.status(200).json({ message: 'Attività eliminata con successo.' });
-  } catch (error) {
-    res.status(500).json({ message: 'Errore nell\'eliminazione dell\'attività' });
+
+    // Aggiorna l'attività trovata.
+    task = await Task.findByIdAndUpdate(req.params.id, { $set: { completed: req.body.completed } }, { new: true });
+    res.json(task);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Errore del server');
   }
 });
 
-// Esporta il router per poterlo usare nel file server.js
+
+// #4: ELIMINARE un'attività dell'utente loggato (DELETE)
+router.delete('/:id', auth, async (req, res) => {
+    try {
+        // Trova l'attività da eliminare.
+        let task = await Task.findById(req.params.id);
+        if (!task) return res.status(404).json({ msg: 'Attività non trovata' });
+
+        // *** Controllo di sicurezza: verifica che l'utente sia il proprietario dell'attività. ***
+        if (task.user.toString() !== req.user.id) {
+            return res.status(401).json({ msg: 'Non autorizzato' });
+        }
+
+        // Elimina l'attività.
+        await Task.findByIdAndDelete(req.params.id);
+        res.json({ msg: 'Attività rimossa' });
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Errore del server');
+    }
+});
+
 module.exports = router;
